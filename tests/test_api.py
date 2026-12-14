@@ -18,7 +18,7 @@ def test_pay(client):
     create(client)
     response = client.post("/orders/ord_1/pay")
     assert response.status_code == 200
-    assert response.json()["status"] == "paid"
+    assert response.json()["status"] == "settled"
 
 
 def test_pay_twice_conflicts(client):
@@ -30,15 +30,15 @@ def test_pay_twice_conflicts(client):
 def test_refund(client):
     create(client)
     client.post("/orders/ord_1/pay")
-    response = client.post("/orders/ord_1/refund")
+    response = client.post("/orders/ord_1/refunds")
     assert response.status_code == 200
     assert response.json()["status"] == "refunded"
 
 
 def test_refund_unpaid_order_conflicts(client):
     create(client)
-    assert client.post("/orders/ord_1/refund").status_code == 409
+    assert client.post("/orders/ord_1/refunds").status_code == 409
 
 
 def test_refund_unknown_order(client):
-    assert client.post("/orders/ord_missing/refund").status_code == 404
+    assert client.post("/orders/ord_missing/refunds").status_code == 404

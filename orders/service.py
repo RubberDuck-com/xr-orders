@@ -1,4 +1,4 @@
-"""Order lifecycle: pending -> paid -> refunded. The only code that writes orders.status."""
+"""Order lifecycle: pending -> settled -> refunded. The only code that writes orders.status."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def get_order(conn: Connection, order_id: str) -> Order:
 def mark_paid(conn: Connection, order_id: str) -> Order:
     """Record that payment for a pending order was captured."""
     result = conn.execute(
-        text("UPDATE orders SET status = 'paid', paid_at = CURRENT_TIMESTAMP WHERE id = :id AND status = 'pending'"),
+        text("UPDATE orders SET status = 'settled', paid_at = CURRENT_TIMESTAMP WHERE id = :id AND status = 'pending'"),
         {"id": order_id},
     )
     if result.rowcount == 0:
@@ -71,13 +71,13 @@ def mark_paid(conn: Connection, order_id: str) -> Order:
 
 
 def refund_order(conn: Connection, order_id: str) -> Order:
-    """Refund a paid order in full."""
+    """Refund a settled order in full."""
     result = conn.execute(
         text(
-            "UPDATE orders SET status = 'refunded', refunded_at = CURRENT_TIMESTAMP WHERE id = :id AND status = 'paid'"
+            "UPDATE orders SET status = 'refunded', refunded_at = CURRENT_TIMESTAMP WHERE id = :id AND status = 'settled'"
         ),
         {"id": order_id},
     )
     if result.rowcount == 0:
-        raise InvalidTransition(f"order {order_id} is {get_order(conn, order_id).status}, not paid")
+        raise InvalidTransition(f"order {order_id} is {get_order(conn, order_id).status}, not settled")
     return get_order(conn, order_id)
