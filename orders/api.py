@@ -58,7 +58,7 @@ def pay(order_id: str, engine: Engine = Depends(get_engine)) -> service.Order:
         raise HTTPException(status_code=409, detail=str(exc)) from None
 
 
-@router.post("/orders/{order_id}/refund")
+@router.post("/orders/{order_id}/refunds")
 def refund(order_id: str, engine: Engine = Depends(get_engine)) -> service.Order:
     try:
         with engine.begin() as conn:

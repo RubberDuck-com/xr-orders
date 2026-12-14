@@ -3,7 +3,7 @@
 The orders service of the `xr` two-repo fixture. It is small on purpose: one table, five routes.
 
 - Owns the `orders` table in the shared Postgres database (`orders/migrations/`).
-- Is the only writer of `orders.status`: `pending`, then `paid` when payment is captured, then `refunded`
+- Is the only writer of `orders.status`: `pending`, then `settled` when payment is captured, then `refunded`
   (`orders/service.py`).
 - Serves the HTTP API (`orders/api.py`):
 
@@ -11,8 +11,8 @@ The orders service of the `xr` two-repo fixture. It is small on purpose: one tab
 |---|---|
 | `POST /orders` | create a pending order |
 | `GET /orders/{order_id}` | read an order |
-| `POST /orders/{order_id}/pay` | mark it paid |
-| `POST /orders/{order_id}/refund` | refund a paid order |
+| `POST /orders/{order_id}/pay` | capture payment (status `settled`) |
+| `POST /orders/{order_id}/refunds` | refund a settled order |
 | `GET /healthz` | liveness |
 
 Its consumer is [`xr-billing`](https://github.com/RubberDuck-com/xr-billing). Billing reads `orders.status` straight
