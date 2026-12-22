@@ -16,11 +16,11 @@ def test_create_order_rejects_non_positive_amount(engine):
         service.create_order(conn, customer_id="cus_1", amount_cents=0)
 
 
-def test_mark_paid_sets_status_paid(engine):
+def test_mark_paid_sets_status_settled(engine):
     with engine.begin() as conn:
         service.create_order(conn, customer_id="cus_1", amount_cents=4200, order_id="ord_1")
         order = service.mark_paid(conn, "ord_1")
-    assert order.status == "paid"
+    assert order.status == "settled"
     assert order.paid_at is not None
 
 
@@ -32,7 +32,7 @@ def test_mark_paid_twice_is_rejected(engine):
             service.mark_paid(conn, "ord_1")
 
 
-def test_refund_paid_order(engine):
+def test_refund_settled_order(engine):
     with engine.begin() as conn:
         service.create_order(conn, customer_id="cus_1", amount_cents=4200, order_id="ord_1")
         service.mark_paid(conn, "ord_1")
@@ -55,3 +55,14 @@ def test_unknown_order(engine):
 
 def test_migrate_is_idempotent(engine):
     assert migrate(engine) == []
+
+
+def test_migration_moves_paid_orders_to_settled(engine):
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            "INSERT INTO orders (id, customer_id, amount_cents, status) VALUES ('ord_old', 'cus_1', 100, 'paid')"
+        )
+        conn.exec_driver_sql("DELETE FROM orders_schema_migrations WHERE version = '002_rename_paid_to_settled.sql'")
+    assert migrate(engine) == ["002_rename_paid_to_settled.sql"]
+    with engine.begin() as conn:
+        assert service.get_order(conn, "ord_old").status == "settled"
